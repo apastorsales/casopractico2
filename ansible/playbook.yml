@@ -1,0 +1,42 @@
+---
+# Construye las imagenes y las publica en ACR.
+- name: Setup ACR and publish images
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  vars_files:
+    - ./generated/terraform-vars.yml
+  vars:
+    vm_image_name: "{{ acr_login_server }}/vm-web/secure-nginx"
+    aks_image_name: "{{ acr_login_server }}/aks-app/flask-notes"
+  roles:
+    - { role: acr, tags: ["acr"] }
+
+# Instala Podman en la máquina virtual y despliega el contenedor del servidor web.
+- name: Setup Linux VM and deploy the Podman web server
+  hosts: webapp
+  become: true
+  gather_facts: true
+  vars_files:
+    - ./generated/terraform-vars.yml
+  vars:
+    vm_image_full_name: "{{ acr_login_server }}/vm-web/secure-nginx:{{ image_tag }}"
+    podman_authfile: "/root/.config/containers/auth.json"
+  roles:
+    - { role: vm, tags: ["vm"] }
+
+# Despliega la aplicación persistente en AKS.
+- name: Setup AKS and deploy the persistent application
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  vars_files:
+    - ./generated/terraform-vars.yml
+  vars:
+    k8s_namespace: "casopractico2"
+    aks_image_full_name: "{{ acr_login_server }}/aks-app/flask-notes:{{ image_tag }}"
+    pvc_size: "2Gi"
+    storage_class_name: "managed-csi"
+    app_name: "flask-notes"
+  roles:
+    - { role: aks, tags: ["aks"] }

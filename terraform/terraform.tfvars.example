@@ -1,0 +1,18 @@
+# Id de la suscripción a Azure.
+subscription_id = "00000000-0000-0000-0000-000000000000"
+
+# Nombre del ACR unico.
+acr_name = "acrcasopractico2alex01"
+
+# No es necesario modificarlos.
+resource_group_name = "rg-casopractico2"
+location            = "spaincentral"
+aks_name            = "aks-casopractico2"
+vm_name             = "vm-casopractico2"
+dns_prefix          = "casopractico2aks"
+admin_username      = "azureuser"
+vm_size             = "Standard_B2s_v2"
+aks_node_size       = "Standard_D4s_v3"
+node_count          = 1
+environment         = "casopractico2"
+aks_sku_tier = "Standard"

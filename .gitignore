@@ -1,0 +1,22 @@
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+crash.log
+crash.*.log
+terraform.tfvars
+.terraform.lock.hcl
+
+# Ansible generated files and secrets
+ansible/generated/
+ansible/group_vars/all.vault.yml
+*.retry
+
+# Python
+__pycache__/
+*.pyc
+
+# Editor files
+.vscode/
+.idea/
+.DS_Store

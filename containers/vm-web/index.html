@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Caso práctico 2, VM con Podman</title>
+    <style>
+      body {
+        margin: 0;
+        font-family: Arial, sans-serif;
+        background: #0f172a;
+        color: #e2e8f0;
+      }
+      main {
+        max-width: 900px;
+        margin: 48px auto;
+        padding: 24px;
+      }
+      .card {
+        background: rgba(15, 23, 42, 0.7);
+        border: 1px solid #334155;
+        border-radius: 16px;
+        padding: 28px;
+      }
+      h1 {
+        margin-top: 0;
+      }
+      ul {
+        line-height: 1.7;
+      }
+      code {
+        color: #93c5fd;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <section class="card">
+        <h1>Caso práctico 2, aplicación web en Podman</h1>
+        <p>Esta página se sirve desde una máquina virtual Linux en Azure usando un contenedor Nginx gestionado con Podman y systemd.</p>
+        <ul>
+          <li>Servidor web: <strong>Nginx</strong></li>
+          <li>Acceso seguro: <strong>HTTPS con certificado autofirmado</strong></li>
+          <li>Protección: <strong>Autenticación básica</strong></li>
+          <li>Imagen: <code>vm-web/secure-nginx:casopractico2</code></li>
+          <li>Despliegue automatizado con <strong>Ansible</strong></li>
+          <li>Infraestructura creada con <strong>Terraform</strong></li>
+        </ul>
+      </section>
+    </main>
+  </body>
+</html>

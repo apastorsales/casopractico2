@@ -1,0 +1,56 @@
+---
+- name: Create isolated Podman auth workspace
+  ansible.builtin.file:
+    path: "{{ playbook_dir }}/generated/podman-home"
+    state: directory
+    mode: "0700"
+
+- name: Log in to ACR from the control node
+  containers.podman.podman_login:
+    registry: "{{ acr_login_server }}"
+    username: "{{ acr_username }}"
+    password: "{{ acr_password }}"
+    authfile: "{{ playbook_dir }}/generated/podman-home/auth.json"
+  environment:
+    HOME: "{{ playbook_dir }}/generated/podman-home"
+    REGISTRY_AUTH_FILE: "{{ playbook_dir }}/generated/podman-home/auth.json"
+
+- name: Build the secure Nginx image locally
+  containers.podman.podman_image:
+    name: "{{ vm_image_name }}"
+    tag: "{{ image_tag }}"
+    path: "{{ playbook_dir }}/../containers/vm-web"
+    push: false
+  environment:
+    HOME: "{{ playbook_dir }}/generated/podman-home"
+    REGISTRY_AUTH_FILE: "{{ playbook_dir }}/generated/podman-home/auth.json"
+
+- name: Push the secure Nginx image to ACR
+  containers.podman.podman_image:
+    name: "{{ vm_image_name }}"
+    tag: "{{ image_tag }}"
+    push: true
+    auth_file: "{{ playbook_dir }}/generated/podman-home/auth.json"
+  environment:
+    HOME: "{{ playbook_dir }}/generated/podman-home"
+    REGISTRY_AUTH_FILE: "{{ playbook_dir }}/generated/podman-home/auth.json"
+
+- name: Build the Flask notes image locally
+  containers.podman.podman_image:
+    name: "{{ aks_image_name }}"
+    tag: "{{ image_tag }}"
+    path: "{{ playbook_dir }}/../containers/aks-app"
+    push: false
+  environment:
+    HOME: "{{ playbook_dir }}/generated/podman-home"
+    REGISTRY_AUTH_FILE: "{{ playbook_dir }}/generated/podman-home/auth.json"
+
+- name: Push the Flask notes image to ACR
+  containers.podman.podman_image:
+    name: "{{ aks_image_name }}"
+    tag: "{{ image_tag }}"
+    push: true
+    auth_file: "{{ playbook_dir }}/generated/podman-home/auth.json"
+  environment:
+    HOME: "{{ playbook_dir }}/generated/podman-home"
+    REGISTRY_AUTH_FILE: "{{ playbook_dir }}/generated/podman-home/auth.json"

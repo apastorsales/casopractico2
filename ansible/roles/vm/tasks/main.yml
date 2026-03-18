@@ -1,0 +1,61 @@
+---
+# Install Podman so the VM can run the web server container.
+- name: Install Podman on the Linux VM
+  ansible.builtin.apt:
+    name:
+      - podman
+    state: present
+    update_cache: true
+
+# Ensure the authentication directory used by Podman exists.
+- name: Create the Podman auth directory
+  ansible.builtin.file:
+    path: /root/.config/containers
+    state: directory
+    owner: root
+    group: root
+    mode: "0700"
+
+# Authenticate the VM against the private Azure Container Registry.
+- name: Log in to ACR from the Linux VM
+  containers.podman.podman_login:
+    registry: "{{ acr_login_server }}"
+    username: "{{ acr_username }}"
+    password: "{{ acr_password }}"
+    authfile: "{{ podman_authfile }}"
+
+# Pull the image that contains the HTML content, certificate and htpasswd file.
+- name: Pull the secure Nginx image from ACR
+  containers.podman.podman_image:
+    name: "{{ vm_image_full_name }}"
+    auth_file: "{{ podman_authfile }}"
+
+# Run the container and publish HTTPS on port 443.
+- name: Create or recreate the secure web container
+  containers.podman.podman_container:
+    name: vm-web
+    image: "{{ vm_image_full_name }}"
+    state: started
+    recreate: true
+    publish:
+      - "443:443"
+
+# Generate a native systemd unit so the container survives reboots.
+- name: Generate the systemd unit for the web container
+  containers.podman.podman_generate_systemd:
+    name: vm-web
+    dest: /etc/systemd/system
+    force: true
+    restart_policy: always
+
+# Reload systemd to pick up the generated service.
+- name: Reload systemd
+  ansible.builtin.systemd_service:
+    daemon_reload: true
+
+# Enable the service and make sure it is running.
+- name: Enable and start the Podman web service
+  ansible.builtin.systemd_service:
+    name: container-vm-web.service
+    enabled: true
+    state: restarted

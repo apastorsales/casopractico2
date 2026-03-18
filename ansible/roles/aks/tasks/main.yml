@@ -1,0 +1,81 @@
+---
+# Create the namespace that will contain the AKS application.
+- name: Create the target namespace
+  kubernetes.core.k8s:
+    kubeconfig: "{{ kubeconfig_path }}"
+    state: present
+    definition: "{{ lookup('template', 'namespace.yml.j2') | from_yaml }}"
+
+# Build the dockerconfigjson payload required by Kubernetes.
+- name: Create the dockerconfigjson payload for the image pull secret
+  ansible.builtin.set_fact:
+    acr_dockerconfigjson: >-
+      {{
+        {
+          'auths': {
+            acr_login_server: {
+              'username': acr_username,
+              'password': acr_password,
+              'auth': (acr_username ~ ':' ~ acr_password) | b64encode
+            }
+          }
+        } | to_json | b64encode
+      }}
+
+# Store ACR credentials in a Kubernetes secret.
+- name: Create the image pull secret in Kubernetes
+  kubernetes.core.k8s:
+    kubeconfig: "{{ kubeconfig_path }}"
+    state: present
+    definition:
+      apiVersion: v1
+      kind: Secret
+      metadata:
+        name: acr-pull-secret
+        namespace: "{{ k8s_namespace }}"
+      type: kubernetes.io/dockerconfigjson
+      data:
+        .dockerconfigjson: "{{ acr_dockerconfigjson }}"
+
+# Create the PersistentVolumeClaim. AKS will dynamically provision the disk.
+- name: Create the persistent volume claim
+  kubernetes.core.k8s:
+    kubeconfig: "{{ kubeconfig_path }}"
+    state: present
+    definition: "{{ lookup('template', 'pvc.yml.j2') | from_yaml }}"
+
+# Deploy the Flask application that writes into SQLite on the PVC.
+- name: Deploy the persistent application
+  kubernetes.core.k8s:
+    kubeconfig: "{{ kubeconfig_path }}"
+    state: present
+    definition: "{{ lookup('template', 'deployment.yml.j2') | from_yaml }}"
+
+# Expose the application to the Internet through an Azure load balancer.
+- name: Create the public load balancer service
+  kubernetes.core.k8s:
+    kubeconfig: "{{ kubeconfig_path }}"
+    state: present
+    definition: "{{ lookup('template', 'service.yml.j2') | from_yaml }}"
+
+# Query the service to help the student capture the public IP for the report.
+- name: Read the load balancer service information
+  kubernetes.core.k8s_info:
+    kubeconfig: "{{ kubeconfig_path }}"
+    api_version: v1
+    kind: Service
+    name: "{{ app_name }}"
+    namespace: "{{ k8s_namespace }}"
+  register: aks_service_info
+
+- name: Show the current AKS public IP if available
+  ansible.builtin.debug:
+    msg: >-
+      AKS public IP: {{
+        aks_service_info.resources[0].status.loadBalancer.ingress[0].ip
+        if aks_service_info.resources | length > 0
+        and aks_service_info.resources[0].status.loadBalancer is defined
+        and aks_service_info.resources[0].status.loadBalancer.ingress is defined
+        and aks_service_info.resources[0].status.loadBalancer.ingress | length > 0
+        else 'pending'
+      }}
